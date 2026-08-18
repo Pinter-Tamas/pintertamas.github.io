@@ -35,6 +35,8 @@ zar-tartalmak/egeszseg/index.html       Egészség zárt anyagok (auth-védett)
 - Témakörök: `egeszseg`, `elhizas`, `tanulas`, `munka-vallalkozas`, `emberi-kapcsolatok`
 - Admin felület: `admin.html` — user létrehozás, törlés, jogosultság módosítás
 - Elfelejtett jelszó: Firebase automatikus email küldés
+- **Firestore rules:** `firestore.rules` — admin email: tamaspinter9@gmail.com; bejelentkezés nélkül nincs hozzáférés; betöltés: Firebase Console → Firestore → Rules → beillesztés → Publish
+- **Zárt tartalmak fájljai:** a JPG-k és HTML-ek a GitHub Pages-en vannak közvetlen linkkel (2026-08-18 döntés: a Firebase Storage-os megoldás lassú volt, visszaállítás). A Firebase Storage-alapú védett fájlkezelés (firebase-storage.js, getProtectedFileUrl Cloud Function, storage.rules) inaktív maradt
 
 ## Használat előtt
 
