@@ -1,18 +1,15 @@
-// Firebase Storage — védett fájlkezelés
+// Firebase Storage — védett fájlkezelés (Cloud Function-al)
 // Betöltés: <script src="/firebase-storage.js"></script>
 // Használat: openProtectedFile('topic', 'fájlnév.jpg')
-
-const storage = firebase.storage();
-
-// Téma → Storage mappa elérési út
-function getStoragePath(topic, fileName) {
-  return 'zar-tartalmak/' + topic + '/' + fileName;
-}
+//
+// A letöltéshez a szerveroldali getProtectedFileUrl Cloud Function-t hívja,
+// amely ellenőrzi a bejelentkezést + jogosultságot, majd egy 1 percig
+// érvényes, aláírt (signed) URL-t ad vissza. Így a fájl nem érhető el
+// nyilvános, tartós linkkel.
 
 // Védett fájl megnyitása új lapon
-// Ellenőrzi: be van-e jelentkezve + van-e jogosultsága a témához
 async function openProtectedFile(topic, fileName) {
-  // 1. Auth ellenőrzés
+  // 1. Auth ellenőrzés (gyors kliensoldali előszűrés)
   const user = firebase.auth().currentUser;
   if (!user) {
     alert('A fájl megnyitásához be kell jelentkezned.');
@@ -20,35 +17,26 @@ async function openProtectedFile(topic, fileName) {
     return;
   }
 
-  // 2. Jogosultság ellenőrzés (Firestore)
+  // 2. Szerveroldali hitelesítés + rövid lejáratú URL lekérése
   try {
-    const doc = await firebase.firestore().collection('users').doc(user.uid).get();
-    if (!doc.exists) {
-      alert('Nincs hozzáférésed ehhez a tartalomhoz.');
+    const getProtectedFileUrl = firebase.functions().httpsCallable('getProtectedFileUrl');
+    const result = await getProtectedFileUrl({ topic: topic, fileName: fileName });
+    const url = result.data && result.data.url;
+    if (!url) {
+      alert('Hiba történt a fájl megnyitásakor.');
       return;
     }
-    const allowedTopics = doc.data().allowedTopics || [];
-    if (!allowedTopics.includes(topic)) {
-      alert('Nincs hozzáférésed ehhez a tartalomhoz.');
-      return;
-    }
-  } catch (error) {
-    console.error('Jogosultság ellenőrzési hiba:', error);
-    alert('Hiba történt a jogosultság ellenőrzésekor. Próbáld újra.');
-    return;
-  }
-
-  // 3. Fájl letöltési URL generálása (Firebase Storage)
-  try {
-    const path = getStoragePath(topic, fileName);
-    const ref = storage.ref(path);
-    const url = await ref.getDownloadURL();
     window.open(url, '_blank');
   } catch (error) {
-    if (error.code === 'storage/object-not-found') {
-      alert('A fájl nem található. Lehet, hogy még nem lett feltöltve.');
+    // HttpsError code-ok kezelése
+    if (error.code === 'permission-denied' || error.code === 'unauthenticated') {
+      alert('Nincs hozzáférésed ehhez a tartalomhoz.');
+    } else if (error.code === 'invalid-argument') {
+      alert('Érvénytelen kérés.');
+    } else if (error.code === 'not-found') {
+      alert('A fájl nem található.');
     } else {
-      console.error('Storage hiba:', error);
+      console.error('Letöltési hiba:', error);
       alert('Hiba történt a fájl megnyitásakor. Próbáld újra.');
     }
   }
