@@ -19,7 +19,7 @@ async function openProtectedFile(topic, fileName) {
 
   // 2. Szerveroldali hitelesítés + rövid lejáratú URL lekérése
   try {
-    const getProtectedFileUrl = firebase.functions().httpsCallable('getProtectedFileUrl');
+    const getProtectedFileUrl = firebase.app().functions('europe-west1').httpsCallable('getProtectedFileUrl');
     const result = await getProtectedFileUrl({ topic: topic, fileName: fileName });
     const url = result.data && result.data.url;
     if (!url) {
